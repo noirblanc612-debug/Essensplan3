@@ -1,0 +1,63 @@
+MEIN ESSENSPLAN – Installierbare App (PWA)
+==========================================
+
+Dieser Ordner enthält deine App als "Progressive Web App". Damit kannst du
+sie wie eine normale App aufs Handy oder den Computer installieren – mit
+eigenem Icon, Vollbild und Offline-Funktion.
+
+Dateien:
+  index.html      – die App selbst
+  manifest.json   – App-Infos (Name, Icon, Farben)
+  sw.js           – Service Worker (Offline-Funktion)
+  icon-192.png / icon-512.png / icon-180.png – App-Icons
+
+
+WICHTIG: Warum man die App "hosten" muss
+-----------------------------------------
+Eine PWA lässt sich nur installieren, wenn sie über eine HTTPS-Adresse
+(eine Internet-Adresse) geladen wird – nicht durch reines Doppelklicken
+auf die Datei. Das Hosten ist kostenlos und dauert 2 Minuten. Wähle EINEN
+der folgenden Wege.
+
+
+WEG A – Netlify Drop (am einfachsten, kein Konto nötig zum Test)
+----------------------------------------------------------------
+1. Gehe auf  https://app.netlify.com/drop
+2. Ziehe DIESEN GANZEN ORDNER (nicht die einzelnen Dateien) in das Feld.
+3. Du bekommst sofort eine Adresse wie  https://dein-name.netlify.app
+4. Öffne diese Adresse auf dem Handy -> installieren (siehe unten).
+
+
+WEG B – GitHub Pages (dauerhaft, kostenlos)
+-------------------------------------------
+1. Konto auf github.com anlegen, neues Repository erstellen.
+2. Die Dateien hochladen.
+3. Settings -> Pages -> Branch "main" auswählen -> Save.
+4. Nach ein paar Minuten ist die App unter
+   https://deinname.github.io/repo-name/  erreichbar.
+
+
+INSTALLIEREN
+------------
+iPhone / iPad (Safari):
+  Adresse öffnen -> Teilen-Symbol (Quadrat mit Pfeil) ->
+  "Zum Home-Bildschirm" -> Hinzufügen.
+
+Android (Chrome):
+  Adresse öffnen -> Menü (drei Punkte) ->
+  "App installieren" bzw. "Zum Startbildschirm hinzufügen".
+
+Computer (Chrome / Edge):
+  Adresse öffnen -> Install-Symbol rechts in der Adressleiste
+  (oder Menü -> "… installieren").
+
+
+HINWEISE
+--------
+- Deine Eingaben (Profil, Tagebuch, eigene Gerichte) werden direkt auf dem
+  Gerät gespeichert und bleiben nach dem Schließen erhalten.
+- Offline funktioniert die App nach dem ersten Öffnen; nur die Schriftart
+  wird online nachgeladen (sonst wird automatisch eine Systemschrift genutzt).
+- Möchtest du eine echte App aus dem App Store / Play Store, kannst du die
+  gehostete Adresse bei  https://www.pwabuilder.com  eingeben und dir
+  fertige Store-Pakete erzeugen lassen (etwas fortgeschrittener).

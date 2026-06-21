@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mein Essensplan</title>
+<meta name="description" content="Kalorienrechner, Zähler, Kalender und günstige Gerichte zum Abnehmen.">
+<meta name="theme-color" content="#2F8A57">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Essensplan">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF8F2; --surface:#FFFFFF; --ink:#1C2620; --muted:#65756B;
+    --line:#E7E3D8; --green:#2F8A57; --green-d:#236B43; --green-soft:#E6F1EA;
+    --amber:#D98A24; --amber-soft:#FBF0DD; --red:#C8503A; --red-soft:#FBE7E2;
+    --shadow:0 1px 2px rgba(28,38,32,.05), 0 6px 20px rgba(28,38,32,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased;}
+  body{padding-bottom:78px; line-height:1.5;}
+  .wrap{max-width:680px; margin:0 auto; padding:0 16px;}
+  h1,h2,h3{font-family:'Fraunces',Georgia,serif; font-weight:600; letter-spacing:-.01em; line-height:1.15;}
+  .tnum{font-variant-numeric:tabular-nums; font-feature-settings:"tnum";}
+
+  header{position:sticky; top:0; z-index:20; background:rgba(250,248,242,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);}
+  .head-inner{max-width:680px; margin:0 auto; padding:12px 16px 14px;}
+  .brand{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px;}
+  .brand h1{font-size:20px;}
+  .brand .leaf{color:var(--green); font-size:13px; font-family:'Inter',sans-serif; font-weight:600; letter-spacing:.02em;}
+  .budget{display:flex; align-items:center; gap:14px;}
+  .ring{flex:0 0 auto;}
+  .budget-meta{flex:1 1 auto; min-width:0;}
+  .budget-row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:5px;}
+  .budget-row b{color:var(--ink); font-weight:600;}
+  .bar{height:8px; border-radius:99px; background:var(--line); overflow:hidden;}
+  .bar > span{display:block; height:100%; width:0%; background:var(--green); border-radius:99px; transition:width .4s ease, background .3s;}
+
+  nav{position:fixed; bottom:0; left:0; right:0; z-index:30; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -2px 16px rgba(28,38,32,.06);}
+  .nav-inner{max-width:680px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr);}
+  .nav-inner button{appearance:none; border:0; background:none; padding:10px 4px calc(10px + env(safe-area-inset-bottom)); cursor:pointer; color:var(--muted); font-family:inherit; font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; transition:color .15s;}
+  .nav-inner button .ic{font-size:19px; line-height:1;}
+  .nav-inner button[aria-selected="true"]{color:var(--green);}
+
+  main{padding-top:18px;}
+  section.tab{display:none; animation:fade .25s ease;}
+  section.tab.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .eyebrow{font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--green); margin-bottom:6px;}
+  .lead{color:var(--muted); font-size:14px; margin-bottom:18px;}
+  h2.title{font-size:24px; margin-bottom:2px;}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:var(--shadow); margin-bottom:14px;}
+  .card h3{font-size:17px; margin-bottom:12px;}
+  .card-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .card-head h3{margin-bottom:0;}
+  .edit-btn{border:1px solid var(--line); background:var(--bg); color:var(--muted); border-radius:9px; padding:6px 12px; font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; transition:.15s;}
+  .edit-btn:hover{border-color:var(--muted); color:var(--ink);}
+  .edit-btn[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#fff;}
+
+  .field{margin-bottom:14px;}
+  .field > label{display:block; font-size:13px; font-weight:600; margin-bottom:7px;}
+  .seg{display:flex; gap:8px;}
+  .seg button{flex:1; padding:11px; border:1px solid var(--line); background:var(--bg); border-radius:11px; font-family:inherit; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; transition:.15s;}
+  .seg button[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:#fff;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  input[type=number], select, input[type=text]{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:11px; font-family:inherit; font-size:15px; background:var(--bg); color:var(--ink); -moz-appearance:textfield;}
+  input:focus, select:focus, button:focus-visible{outline:2px solid var(--green); outline-offset:1px;}
+  .suffix{position:relative;}
+  .suffix span{position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; pointer-events:none;}
+
+  .result{background:linear-gradient(160deg,#fff, #fbfdf9); border:1px solid var(--green-soft);}
+  .target-big{display:flex; align-items:baseline; gap:8px; margin:4px 0 2px;}
+  .target-big .num{font-family:'Fraunces',serif; font-size:46px; font-weight:600; color:var(--green-d); line-height:1;}
+  .target-big .unit{font-size:14px; color:var(--muted); font-weight:600;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border-radius:12px; overflow:hidden; margin-top:14px;}
+  .stat{background:var(--surface); padding:12px 14px;}
+  .stat .k{font-size:11.5px; color:var(--muted); font-weight:600; letter-spacing:.02em;}
+  .stat .v{font-size:18px; font-weight:700; margin-top:2px;}
+  .note{font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.55;}
+  .warn{background:var(--amber-soft); border:1px solid #F0D9A8; color:#8a5e12; padding:10px 12px; border-radius:11px; font-size:13px; margin-top:12px;}
+  .placeholder{color:var(--muted); font-size:14px; text-align:center; padding:20px 8px;}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{border:1px solid var(--line); background:var(--bg); border-radius:99px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; color:var(--ink); transition:.12s; display:inline-flex; align-items:center; gap:6px;}
+  .chip:hover{border-color:var(--green); color:var(--green-d);}
+  .chip .kc{color:var(--muted); font-weight:500; font-size:12px;}
+  .chip.del-mode{border-color:var(--red); color:var(--red); background:var(--red-soft);}
+  .chip.del-mode .kc{color:var(--red);}
+  .chip .x{font-weight:700; font-size:14px;}
+
+  .mini-add{display:grid; grid-template-columns:1fr 92px auto; gap:8px; align-items:center; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line);}
+  .mini-add.dish{grid-template-columns:1fr 1fr;}
+  .mini-add.dish .full{grid-column:1 / -1;}
+  .btn{appearance:none; border:0; border-radius:11px; padding:11px 16px; font-family:inherit; font-weight:600; font-size:14px; cursor:pointer; transition:.15s;}
+  .btn-green{background:var(--green); color:#fff;} .btn-green:hover{background:var(--green-d);}
+  .btn-ghost{background:var(--bg); color:var(--ink); border:1px solid var(--line);} .btn-ghost:hover{border-color:var(--muted);}
+
+  .log-item{display:flex; align-items:center; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line);}
+  .log-item:last-child{border-bottom:0;}
+  .log-item .nm{font-size:14px; font-weight:500;}
+  .log-item .rt{display:flex; align-items:center; gap:12px;}
+  .log-item .kc{font-weight:700; font-size:14px;}
+  .log-item .del{border:0; background:none; color:var(--muted); cursor:pointer; font-size:18px; line-height:1; padding:2px 4px; border-radius:6px;}
+  .log-item .del:hover{color:var(--red); background:var(--red-soft);}
+  .total-line{display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:14px; border-top:2px solid var(--ink);}
+  .total-line .lbl{font-weight:700;}
+  .total-line .val{font-family:'Fraunces',serif; font-size:22px; font-weight:600;}
+
+  .meal-head{display:flex; align-items:center; gap:9px; margin:18px 2px 10px;}
+  .meal-head .e{font-size:20px;}
+  .meal-head h3{font-size:18px;}
+  .dish{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 0; border-bottom:1px solid var(--line);}
+  .dish:last-child{border-bottom:0;}
+  .dish .info{min-width:0;}
+  .dish .info .dn{font-size:14.5px; font-weight:600;}
+  .dish .info .meta{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .dish .meta .cost{color:var(--green-d); font-weight:600;}
+  .dish-add{flex:0 0 auto; border:1px solid var(--green); background:#fff; color:var(--green-d); border-radius:99px; width:34px; height:34px; font-size:20px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.15s;}
+  .dish-add:hover{background:var(--green); color:#fff;}
+  .dish-add.done{background:var(--green); color:#fff; border-color:var(--green);}
+  .dish-add.del{border-color:var(--red); color:var(--red);}
+  .dish-add.del:hover{background:var(--red); color:#fff;}
+  .empty-grp{font-size:13px; color:var(--muted); padding:8px 2px;}
+
+  /* Calendar */
+  .cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .cal-nav button{width:38px; height:38px; border-radius:11px; border:1px solid var(--line); background:var(--surface); font-size:18px; cursor:pointer; color:var(--ink);}
+  .cal-nav button:hover{border-color:var(--green); color:var(--green-d);}
+  .cal-nav .month{font-family:'Fraunces',serif; font-size:19px; font-weight:600;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:5px;}
+  .dow{text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding-bottom:4px;}
+  .cal-cell{aspect-ratio:1/1; border-radius:10px; border:1px solid var(--line); background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:13px; cursor:default; padding:2px;}
+  .cal-cell.blank{border:0; background:none;}
+  .cal-cell .d{font-weight:600; color:var(--muted); font-size:12px;}
+  .cal-cell.has{cursor:pointer; background:var(--surface);}
+  .cal-cell.has .d{color:var(--ink);}
+  .cal-cell .kc{font-size:10.5px; font-weight:700; line-height:1;}
+  .cal-cell.under{border-color:#CBE6D6; background:var(--green-soft);} .cal-cell.under .kc{color:var(--green-d);}
+  .cal-cell.near{border-color:#F0D9A8; background:var(--amber-soft);} .cal-cell.near .kc{color:#8a5e12;}
+  .cal-cell.over{border-color:#F0CFC6; background:var(--red-soft);} .cal-cell.over .kc{color:var(--red);}
+  .cal-cell.today{outline:2px solid var(--green); outline-offset:1px;}
+  .cal-cell.sel{box-shadow:0 0 0 2px var(--ink) inset;}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; font-size:11.5px; color:var(--muted);}
+  .legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
+  .day-detail{margin-top:14px;}
+  .day-detail .dd-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;}
+  .day-detail .dd-date{font-family:'Fraunces',serif; font-size:18px; font-weight:600;}
+  .day-detail .dd-total{font-weight:700;}
+
+  .toast{position:fixed; left:50%; bottom:92px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:10px 18px; border-radius:99px; font-size:13.5px; font-weight:600; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:.3s; z-index:50;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <h1>Mein Essensplan</h1>
+      <span class="leaf">Ziel&nbsp;70&nbsp;kg</span>
+    </div>
+    <div class="budget">
+      <div class="ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#E7E3D8" stroke-width="6"/>
+          <circle id="ringFg" cx="26" cy="26" r="22" fill="none" stroke="#2F8A57" stroke-width="6"
+                  stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"
+                  transform="rotate(-90 26 26)"/>
+        </svg>
+      </div>
+      <div class="budget-meta">
+        <div class="budget-row"><span>Gegessen heute</span><b><span id="bEaten" class="tnum">–</span> kcal</b></div>
+        <div class="budget-row"><span>Tagesbudget</span><b><span id="bTarget" class="tnum">–</span> kcal</b></div>
+        <div class="bar"><span id="bBar"></span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TAB 1: ZIEL -->
+  <section class="tab active" id="tab-ziel">
+    <div class="eyebrow">Schritt 1</div>
+    <h2 class="title">Dein Tagesziel</h2>
+    <p class="lead">Trag deine Daten ein – ich rechne dein ideales Kalorienbudget zum Abnehmen aus.</p>
+    <div class="card">
+      <div class="field">
+        <label>Geschlecht</label>
+        <div class="seg" id="segSex">
+          <button data-sex="m" aria-pressed="false">Männlich</button>
+          <button data-sex="w" aria-pressed="false">Weiblich</button>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Alter</label><div class="suffix"><input type="number" id="inAge" value="30" min="14" max="99"><span>Jahre</span></div></div>
+        <div class="field"><label>Größe</label><div class="suffix"><input type="number" id="inHeight" value="174" min="120" max="220"><span>cm</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Aktuelles Gewicht</label><div class="suffix"><input type="number" id="inWeight" value="73" min="35" max="200"><span>kg</span></div></div>
+        <div class="field"><label>Zielgewicht</label><div class="suffix"><input type="number" id="inGoal" value="70" min="35" max="200"><span>kg</span></div></div>
+      </div>
+      <div class="field">
+        <label>Wie aktiv bist du?</label>
+        <select id="inActivity">
+          <option value="1.2">Kaum Bewegung (Bürojob, kein Sport)</option>
+          <option value="1.375" selected>Leicht aktiv (1–2× Sport/Woche)</option>
+          <option value="1.55">Mäßig aktiv (3–4× Sport/Woche)</option>
+          <option value="1.725">Sehr aktiv (5–6× Sport/Woche)</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Wie schnell möchtest du abnehmen?</label>
+        <select id="inDeficit">
+          <option value="300">Sanft &nbsp;·&nbsp; ca. 0,3 kg/Woche</option>
+          <option value="500" selected>Moderat &nbsp;·&nbsp; ca. 0,5 kg/Woche</option>
+        </select>
+      </div>
+    </div>
+    <div class="card result" id="resultCard">
+      <div class="placeholder" id="resultPlaceholder">Wähle dein <b>Geschlecht</b>, dann erscheint hier dein Tagesbudget.</div>
+      <div id="resultBody" style="display:none;">
+        <div class="eyebrow" style="margin-bottom:2px;">Dein Tagesbudget zum Abnehmen</div>
+        <div class="target-big"><span class="num tnum" id="rTarget">0</span><span class="unit">kcal&nbsp;/&nbsp;Tag</span></div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">Erhaltungsbedarf</div><div class="v tnum"><span id="rTdee">0</span> kcal</div></div>
+          <div class="stat"><div class="k">Tägliches Defizit</div><div class="v tnum">−<span id="rDef">0</span> kcal</div></div>
+          <div class="stat"><div class="k">Eiweiß-Ziel (satt bleiben)</div><div class="v tnum"><span id="rProt">0</span> g</div></div>
+          <div class="stat"><div class="k">Ziel erreicht in ca.</div><div class="v tnum"><span id="rWeeks">0</span> Wochen</div></div>
+        </div>
+        <p class="note" id="rNote"></p>
+        <div class="warn" id="rWarn" style="display:none;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ZÄHLER -->
+  <section class="tab" id="tab-zaehler">
+    <div class="eyebrow">Schritt 2</div>
+    <h2 class="title">Kalorienzähler</h2>
+    <p class="lead">Tippe an, was du gegessen hast. Um Mitternacht startet automatisch ein neuer Tag – der alte wandert in den Kalender.</p>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Schnell hinzufügen</h3>
+        <button class="edit-btn" id="foodsEditBtn" aria-pressed="false">Bearbeiten</button>
+      </div>
+      <div class="chips" id="quickChips"></div>
+      <div class="mini-add">
+        <input type="text" id="fName" placeholder="Eigenes Lebensmittel">
+        <input type="number" id="fKcal" placeholder="kcal" min="0">
+        <button class="btn btn-green" id="fAdd" aria-label="Lebensmittel hinzufügen">＋</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Heute gegessen</h3>
+      <div id="logList"></div>
+      <div class="total-line"><span class="lbl">Gesamt</span><span class="val tnum"><span id="logTotal">0</span> kcal</span></div>
+      <div class="total-line" style="border-top:1px dashed var(--line); margin-top:8px; padding-top:10px;">
+        <span class="lbl" style="font-weight:600; color:var(--muted);" id="remainLbl">Noch übrig</span>
+        <span class="val tnum" id="remainVal" style="font-size:18px;">– kcal</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: KALENDER -->
+  <section class="tab" id="tab-kalender">
+    <div class="eyebrow">Schritt 3</div>
+    <h2 class="title">Kalender</h2>
+    <p class="lead">Jeder Tag wird automatisch festgehalten. Tippe auf einen Tag, um Kalorien und Gerichte zu sehen.</p>
+    <div class="card">
+      <div class="cal-nav">
+        <button id="calPrev" aria-label="Vorheriger Monat">‹</button>
+        <span class="month" id="calMonth">—</span>
+        <button id="calNext" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="cal-grid" id="calDow"></div>
+      <div class="cal-grid" id="calGrid" style="margin-top:5px;"></div>
+      <div class="legend">
+        <span><i style="background:var(--green-soft);border:1px solid #CBE6D6;"></i>im Budget</span>
+        <span><i style="background:var(--amber-soft);border:1px solid #F0D9A8;"></i>fast voll</span>
+        <span><i style="background:var(--red-soft);border:1px solid #F0CFC6;"></i>drüber</span>
+      </div>
+    </div>
+    <div class="card day-detail" id="dayDetail" style="display:none;"></div>
+  </section>
+
+  <!-- TAB 4: GERICHTE -->
+  <section class="tab" id="tab-gerichte">
+    <div class="eyebrow">Schritt 4</div>
+    <h2 class="title">Günstige Gerichte</h2>
+    <p class="lead">Tippe ＋, um ein Gericht in den Zähler zu legen. Mit „Bearbeiten" kannst du Gerichte löschen.</p>
+    <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+      <button class="edit-btn" id="dishesEditBtn" aria-pressed="false">Bearbeiten</button>
+    </div>
+    <div id="meals"></div>
+    <div class="card">
+      <h3>Eigenes Gericht hinzufügen</h3>
+      <div class="mini-add dish">
+        <input class="full" type="text" id="dName" placeholder="Name des Gerichts">
+        <select id="dGrp">
+          <option value="Frühstück">Frühstück</option>
+          <option value="Mittagessen">Mittagessen</option>
+          <option value="Abendessen">Abendessen</option>
+          <option value="Snacks">Snacks</option>
+        </select>
+        <div class="suffix"><input type="number" id="dKcal" placeholder="kcal" min="0"><span>kcal</span></div>
+        <input class="full" type="text" id="dCost" placeholder="Preis pro Portion, z. B. 1,20 € (optional)">
+        <button class="btn btn-green full" id="dAdd">Gericht hinzufügen</button>
+      </div>
+    </div>
+    <p class="note">Preise sind grobe Richtwerte pro Portion. kcal sind Schätzungen – im Zähler jederzeit anpassbar.</p>
+  </section>
+</main>
+
+<nav>
+  <div class="nav-inner" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="tab-ziel"><span class="ic">🎯</span>Tagesziel</button>
+    <button role="tab" aria-selected="false" data-tab="tab-zaehler"><span class="ic">🔢</span>Zähler</button>
+    <button role="tab" aria-selected="false" data-tab="tab-kalender"><span class="ic">📅</span>Kalender</button>
+    <button role="tab" aria-selected="false" data-tab="tab-gerichte"><span class="ic">🍳</span>Gerichte</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+//// ---------- Storage ----------
+const LS = (()=>{ try{ const t='__t'; localStorage.setItem(t,'1'); localStorage.removeItem(t); return localStorage; }catch(e){ return null; } })();
+const Store = {
+  mem:{},
+  async get(k){ try{ if(window.storage){ const r=await window.storage.get(k); return r?r.value:null; } }catch(e){} if(LS){ const v=LS.getItem(k); return v===null?null:v; } return (k in this.mem)?this.mem[k]:null; },
+  async set(k,v){ try{ if(window.storage){ await window.storage.set(k,v); return; } }catch(e){} if(LS){ try{ LS.setItem(k,v); return; }catch(e){} } this.mem[k]=v; },
+  async del(k){ try{ if(window.storage){ await window.storage.delete(k); return; } }catch(e){} if(LS){ LS.removeItem(k); return; } delete this.mem[k]; },
+  async list(prefix){
+    try{ if(window.storage){ const r=await window.storage.list(prefix); if(r&&r.keys) return r.keys.map(x=> typeof x==='string'?x:(x.key||'')); } }catch(e){}
+    if(LS){ const out=[]; for(let i=0;i<LS.length;i++){ const key=LS.key(i); if(key&&key.startsWith(prefix)) out.push(key); } return out; }
+    return Object.keys(this.mem).filter(k=>k.startsWith(prefix));
+  }
+};
+function dateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayStr(){ return dateStr(new Date()); }
+function logKey(ds){ return 'log:'+ds; }
+
+//// ---------- State ----------
+let profile = { sex:null, age:30, height:174, weight:73, goal:70, activity:1.375, deficit:500 };
+let target = null;
+let currentDay = todayStr();
+let log = [];
+let foods = [];
+let dishes = [];
+let history = {};
+let foodsEdit = false, dishesEdit = false;
+let uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const DEFAULT_FOODS = [
+  ["Haferflocken (50g)",180],["Magerquark (250g)",165],["Skyr (150g)",90],
+  ["Ei gekocht (1)",70],["Vollkornbrot (1 Scheibe)",100],["Banane",105],
+  ["Apfel",80],["Hähnchenbrust (150g)",165],["Linsen gekocht (200g)",230],
+  ["Reis gekocht (150g)",195],["Kartoffeln (200g)",155],["Brokkoli (200g)",70],
+  ["Thunfisch i. Wasser (150g)",150],["Naturjoghurt (150g)",90],["Olivenöl (1 EL)",90],
+  ["Handvoll Nüsse (25g)",150]
+];
+const DEFAULT_DISHES = [
+  ["Frühstück","Overnight Oats mit Skyr & Beeren",350,"0,80 €"],
+  ["Frühstück","Rührei (2 Eier) mit Vollkornbrot & Schnittlauch",320,"0,80 €"],
+  ["Frühstück","Magerquark mit Banane, Haferflocken & Zimt",380,"0,70 €"],
+  ["Mittagessen","Linsen-Gemüse-Curry mit Reis",480,"1,20 €"],
+  ["Mittagessen","Hähnchen-Reis-Bowl mit Brokkoli",520,"1,80 €"],
+  ["Mittagessen","Pellkartoffeln mit Kräuterquark & Salat",430,"0,90 €"],
+  ["Abendessen","Gemüse-Omelett mit grünem Salat",350,"1,00 €"],
+  ["Abendessen","Thunfisch-Bohnen-Salat mit Gurke & Zwiebel",400,"1,30 €"],
+  ["Abendessen","Zucchini-Paprika-Pfanne mit Pute & Reis",460,"1,70 €"],
+  ["Snacks","Skyr mit Beeren",120,"0,70 €"],
+  ["Snacks","Apfel + Handvoll Nüsse",200,"0,50 €"],
+  ["Snacks","Gemüsesticks mit Kräuterquark-Dip",110,"0,60 €"],
+  ["Snacks","Banane mit Erdnussmus",180,"0,40 €"]
+];
+const GROUPS = [["Frühstück","🌅"],["Mittagessen","☀️"],["Abendessen","🌙"],["Snacks","🍎"]];
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+
+//// ---------- Calc ----------
+function compute(){
+  const {sex,age,height,weight,goal,activity,deficit} = profile;
+  const bmr = 10*weight + 6.25*height - 5*age + (sex==='m'?5:-161);
+  const tdee = Math.round(bmr*activity);
+  const floor = sex==='m'?1500:1200;
+  let t = tdee - deficit, clamped=false;
+  if(t < floor){ t=floor; clamped=true; }
+  target = Math.round(t);
+  const realDef = tdee - target;
+  const weeklyLoss = (realDef*7)/7700;
+  const weeks = weeklyLoss>0 ? Math.ceil((weight-goal)/weeklyLoss) : 0;
+  return {tdee,target,realDef,weeks,protein:Math.round(weight*1.6),clamped,floor};
+}
+function renderResult(){
+  const ph=document.getElementById('resultPlaceholder'), body=document.getElementById('resultBody');
+  if(!profile.sex){ ph.style.display='block'; body.style.display='none'; target=null; renderBudget(); return; }
+  const r=compute();
+  ph.style.display='none'; body.style.display='block';
+  document.getElementById('rTarget').textContent=r.target;
+  document.getElementById('rTdee').textContent=r.tdee;
+  document.getElementById('rDef').textContent=r.realDef;
+  document.getElementById('rProt').textContent=r.protein;
+  document.getElementById('rWeeks').textContent=r.weeks>0?r.weeks:'–';
+  document.getElementById('rNote').innerHTML=
+    `Iss ungefähr <b>${r.target} kcal/Tag</b>. Das ergibt etwa <b>${(r.realDef*7/7700).toFixed(1).replace('.',',')} kg</b> Abnahme pro Woche – langsam und nachhaltig, sodass vor allem Fett und kaum Muskeln verloren gehen. Eiweiß (${r.protein} g) hält dich satt.`;
+  const warn=document.getElementById('rWarn');
+  if(r.clamped){ warn.style.display='block'; warn.innerHTML=`Damit es gesund bleibt, ist dein Budget auf die Untergrenze von <b>${r.floor} kcal</b> gesetzt. Weniger zu essen wäre nicht ratsam – lieber etwas mehr Bewegung.`; }
+  else warn.style.display='none';
+  renderBudget();
+}
+
+//// ---------- Budget ----------
+function renderBudget(){
+  const eaten=log.reduce((s,e)=>s+e.kcal,0);
+  document.getElementById('bEaten').textContent=eaten;
+  document.getElementById('bTarget').textContent=target!=null?target:'–';
+  const ring=document.getElementById('ringFg'), C=138.2;
+  let pct=target?Math.min(eaten/target,1):0;
+  ring.style.strokeDashoffset=C*(1-pct);
+  const over=target&&eaten>target;
+  const col=over?'#C8503A':(pct>0.85?'#D98A24':'#2F8A57');
+  ring.setAttribute('stroke',col);
+  const bar=document.getElementById('bBar');
+  bar.style.width=(pct*100)+'%'; bar.style.background=col;
+}
+
+//// ---------- Day / log ----------
+function checkDayRollover(){
+  const now=todayStr();
+  if(now!==currentDay){ currentDay=now; loadDay(); }
+}
+async function loadDay(){
+  const v=await Store.get(logKey(currentDay));
+  try{ log=v?JSON.parse(v):[]; }catch(e){ log=[]; }
+  history[currentDay]=log;
+  renderLog();
+}
+function saveDay(){ Store.set(logKey(currentDay), JSON.stringify(log)); history[currentDay]=log.slice(); }
+
+function renderLog(){
+  const list=document.getElementById('logList'); list.innerHTML='';
+  if(log.length===0){ list.innerHTML='<div class="placeholder">Noch nichts erfasst. Füge oben etwas hinzu.</div>'; }
+  else log.forEach((e,i)=>{
+    const row=document.createElement('div'); row.className='log-item';
+    row.innerHTML=`<span class="nm">${esc(e.name)}</span><span class="rt"><span class="kc tnum">${e.kcal} kcal</span><button class="del" data-i="${i}" aria-label="Entfernen">×</button></span>`;
+    list.appendChild(row);
+  });
+  const total=log.reduce((s,e)=>s+e.kcal,0);
+  document.getElementById('logTotal').textContent=total;
+  const rv=document.getElementById('remainVal'), rl=document.getElementById('remainLbl');
+  if(target==null){ rv.textContent='– kcal'; rl.textContent='Noch übrig'; rv.style.color='var(--muted)'; }
+  else { const rem=target-total;
+    if(rem>=0){ rv.textContent=rem+' kcal'; rl.textContent='Noch übrig'; rv.style.color='var(--green-d)'; }
+    else { rv.textContent=Math.abs(rem)+' kcal'; rl.textContent='Über dem Budget'; rv.style.color='var(--red)'; }
+  }
+  renderBudget();
+}
+function addEntry(name,kcal){
+  checkDayRollover();
+  kcal=Math.round(Number(kcal));
+  if(!name||!kcal||kcal<=0) return;
+  log.push({name,kcal}); saveDay(); renderLog(); toast(name+' · +'+kcal+' kcal');
+}
+function removeEntry(i){ log.splice(i,1); saveDay(); renderLog(); }
+
+//// ---------- Quick foods ----------
+function saveFoods(){ Store.set('foods', JSON.stringify(foods)); }
+function buildQuick(){
+  const c=document.getElementById('quickChips'); c.innerHTML='';
+  foods.forEach(f=>{
+    const b=document.createElement('button');
+    b.className='chip'+(foodsEdit?' del-mode':'');
+    b.innerHTML = foodsEdit
+      ? `<span class="x">×</span> ${esc(f.name)} <span class="kc tnum">${f.kcal}</span>`
+      : `${esc(f.name)} <span class="kc tnum">${f.kcal}</span>`;
+    b.onclick = foodsEdit ? ()=>removeFood(f.id) : ()=>addEntry(f.name,f.kcal);
+    c.appendChild(b);
+  });
+}
+function addFood(name,kcal){
+  name=name.trim(); kcal=Math.round(Number(kcal));
+  if(!name||!kcal||kcal<=0){ toast('Name & kcal eingeben'); return false; }
+  foods.push({id:uid(),name,kcal}); saveFoods(); buildQuick(); toast('„'+name+'" hinzugefügt'); return true;
+}
+function removeFood(id){ foods=foods.filter(f=>f.id!==id); saveFoods(); buildQuick(); }
+
+//// ---------- Dishes ----------
+function saveDishes(){ Store.set('dishes', JSON.stringify(dishes)); }
+function buildMeals(){
+  const wrap=document.getElementById('meals'); wrap.innerHTML='';
+  GROUPS.forEach(([grp,emo])=>{
+    const head=document.createElement('div'); head.className='meal-head';
+    head.innerHTML=`<span class="e">${emo}</span><h3>${grp}</h3>`; wrap.appendChild(head);
+    const card=document.createElement('div'); card.className='card';
+    const items=dishes.filter(d=>d.grp===grp);
+    if(items.length===0){ card.innerHTML='<div class="empty-grp">Noch keine Gerichte – unten hinzufügen.</div>'; }
+    items.forEach(d=>{
+      const row=document.createElement('div'); row.className='dish';
+      const meta = d.cost ? `<span class="tnum">${d.kcal} kcal</span> · <span class="cost">${esc(d.cost)}</span>` : `<span class="tnum">${d.kcal} kcal</span>`;
+      row.innerHTML=`<div class="info"><div class="dn">${esc(d.name)}</div><div class="meta">${meta}</div></div>
+        <button class="dish-add${dishesEdit?' del':''}" aria-label="${dishesEdit?'Löschen':'Hinzufügen'}">${dishesEdit?'×':'＋'}</button>`;
+      row.querySelector('.dish-add').onclick = dishesEdit
+        ? ()=>removeDish(d.id)
+        : (ev)=>{ addEntry(d.name,d.kcal); const t=ev.currentTarget; t.classList.add('done'); t.textContent='✓'; setTimeout(()=>{t.classList.remove('done'); t.textContent='＋';},900); };
+      card.appendChild(row);
+    });
+    wrap.appendChild(card);
+  });
+}
+function addDish(grp,name,kcal,cost){
+  name=name.trim(); kcal=Math.round(Number(kcal));
+  if(!name||!kcal||kcal<=0){ toast('Name & kcal eingeben'); return false; }
+  dishes.push({id:uid(),grp,name,kcal,cost:cost.trim()}); saveDishes(); buildMeals(); toast('„'+name+'" hinzugefügt'); return true;
+}
+function removeDish(id){ dishes=dishes.filter(d=>d.id!==id); saveDishes(); buildMeals(); }
+
+//// ---------- Calendar ----------
+let calYear, calMonth, selDate=null;
+async function loadHistory(){
+  const keys=await Store.list('log:');
+  history={};
+  for(const k of keys){ const v=await Store.get(k); if(v){ try{ history[k.slice(4)]=JSON.parse(v)||[]; }catch(e){} } }
+  if(!history[currentDay]) history[currentDay]=log;
+}
+function dayClass(total){
+  if(target==null||total===0) return '';
+  if(total>target) return 'over';
+  if(total>0.85*target) return 'near';
+  return 'under';
+}
+function renderCalendar(){
+  document.getElementById('calMonth').textContent=MONTHS[calMonth]+' '+calYear;
+  const dow=document.getElementById('calDow');
+  dow.innerHTML=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="dow">${d}</div>`).join('');
+  const grid=document.getElementById('calGrid'); grid.innerHTML='';
+  const first=new Date(calYear,calMonth,1);
+  const offset=(first.getDay()+6)%7;
+  const days=new Date(calYear,calMonth+1,0).getDate();
+  const today=todayStr();
+  for(let i=0;i<offset;i++){ const c=document.createElement('div'); c.className='cal-cell blank'; grid.appendChild(c); }
+  for(let day=1;day<=days;day++){
+    const ds=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    const ent=history[ds]; const total=ent?ent.reduce((s,e)=>s+e.kcal,0):0;
+    const c=document.createElement('div');
+    let cls='cal-cell';
+    if(total>0){ cls+=' has '+dayClass(total); }
+    if(ds===today) cls+=' today';
+    if(ds===selDate) cls+=' sel';
+    c.className=cls;
+    c.innerHTML=`<span class="d">${day}</span>`+(total>0?`<span class="kc tnum">${total}</span>`:'');
+    if(total>0||ds===today){ c.style.cursor='pointer'; c.onclick=()=>{ selDate=ds; renderCalendar(); renderDayDetail(ds); }; }
+    grid.appendChild(c);
+  }
+}
+function renderDayDetail(ds){
+  const box=document.getElementById('dayDetail');
+  const ent=history[ds]||[];
+  const total=ent.reduce((s,e)=>s+e.kcal,0);
+  const [y,m,d]=ds.split('-');
+  const pretty=parseInt(d)+'. '+MONTHS[parseInt(m)-1]+' '+y;
+  let budget='';
+  if(target!=null){
+    const diff=total-target;
+    budget = diff<=0 ? `<span style="color:var(--green-d)">${target-total} kcal unter Budget</span>` : `<span style="color:var(--red)">${diff} kcal über Budget</span>`;
+  }
+  let rows = ent.length ? ent.map(e=>`<div class="log-item"><span class="nm">${esc(e.name)}</span><span class="kc tnum">${e.kcal} kcal</span></div>`).join('')
+                        : '<div class="placeholder">Keine Einträge an diesem Tag.</div>';
+  box.style.display='block';
+  box.innerHTML=`<div class="dd-head"><span class="dd-date">${pretty}</span><span class="dd-total tnum">${total} kcal</span></div>
+    ${budget?`<p class="note" style="margin-top:-4px;margin-bottom:10px;">${budget}</p>`:''}${rows}`;
+}
+
+//// ---------- Helpers ----------
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1600); }
+
+//// ---------- Wiring ----------
+function saveProfile(){ Store.set('profil', JSON.stringify(profile)); }
+document.getElementById('segSex').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  profile.sex=b.dataset.sex;
+  document.querySelectorAll('#segSex button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  saveProfile(); renderResult(); renderLog();
+});
+const bind=(id,key)=>document.getElementById(id).addEventListener('input',e=>{ profile[key]=Number(e.target.value); saveProfile(); renderResult(); renderLog(); });
+['inAge:age','inHeight:height','inWeight:weight','inGoal:goal','inActivity:activity','inDeficit:deficit'].forEach(p=>{const[a,b]=p.split(':');bind(a,b);});
+
+document.getElementById('fAdd').addEventListener('click',()=>{ if(addFood(document.getElementById('fName').value,document.getElementById('fKcal').value)){ document.getElementById('fName').value=''; document.getElementById('fKcal').value=''; } });
+document.getElementById('fKcal').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('fAdd').click();});
+document.getElementById('foodsEditBtn').addEventListener('click',e=>{ foodsEdit=!foodsEdit; e.target.setAttribute('aria-pressed',foodsEdit); e.target.textContent=foodsEdit?'Fertig':'Bearbeiten'; buildQuick(); });
+
+document.getElementById('logList').addEventListener('click',e=>{ const b=e.target.closest('.del'); if(b) removeEntry(Number(b.dataset.i)); });
+
+document.getElementById('dAdd').addEventListener('click',()=>{
+  if(addDish(document.getElementById('dGrp').value, document.getElementById('dName').value, document.getElementById('dKcal').value, document.getElementById('dCost').value)){
+    document.getElementById('dName').value=''; document.getElementById('dKcal').value=''; document.getElementById('dCost').value='';
+  }
+});
+document.getElementById('dishesEditBtn').addEventListener('click',e=>{ dishesEdit=!dishesEdit; e.target.setAttribute('aria-pressed',dishesEdit); e.target.textContent=dishesEdit?'Fertig':'Bearbeiten'; buildMeals(); });
+
+document.getElementById('calPrev').addEventListener('click',()=>{ calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); });
+document.getElementById('calNext').addEventListener('click',()=>{ calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); });
+
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',async()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected', x===b));
+    document.querySelectorAll('section.tab').forEach(s=>s.classList.remove('active'));
+    document.getElementById(b.dataset.tab).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+    if(b.dataset.tab==='tab-kalender'){ checkDayRollover(); await loadHistory(); renderCalendar(); }
+  });
+});
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkDayRollover(); });
+window.addEventListener('focus',checkDayRollover);
+
+//// ---------- Init ----------
+(async function init(){
+  const p=await Store.get('profil'); if(p){ try{ profile=Object.assign(profile,JSON.parse(p)); }catch(e){} }
+  document.getElementById('inAge').value=profile.age;
+  document.getElementById('inHeight').value=profile.height;
+  document.getElementById('inWeight').value=profile.weight;
+  document.getElementById('inGoal').value=profile.goal;
+  document.getElementById('inActivity').value=profile.activity;
+  document.getElementById('inDeficit').value=profile.deficit;
+  if(profile.sex) document.querySelectorAll('#segSex button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.sex===profile.sex));
+
+  const fs=await Store.get('foods');
+  if(fs){ try{ foods=JSON.parse(fs); }catch(e){} }
+  if(!foods||!foods.length){ foods=DEFAULT_FOODS.map(([n,k])=>({id:uid(),name:n,kcal:k})); saveFoods(); }
+
+  const ds=await Store.get('dishes');
+  if(ds){ try{ dishes=JSON.parse(ds); }catch(e){} }
+  if(!dishes||!dishes.length){ dishes=DEFAULT_DISHES.map(([g,n,k,c])=>({id:uid(),grp:g,name:n,kcal:k,cost:c})); saveDishes(); }
+
+  buildQuick(); buildMeals();
+  await loadDay();
+  renderResult();
+  const now=new Date(); calYear=now.getFullYear(); calMonth=now.getMonth();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>
